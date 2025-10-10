@@ -134,6 +134,30 @@ async function processLogFile(filePath) {
 }
 
 /**
+ * Convierte array de logs a objeto con timestamp como clave
+ */
+function convertToTimestampMap(logs) {
+  const logMap = {};
+  
+  logs.forEach((log, index) => {
+    // Usar timestamp como clave, agregar índice si hay duplicados
+    let key = log.timestamp;
+    
+    // Si la clave ya existe, agregar sufijo incremental
+    let counter = 1;
+    let originalKey = key;
+    while (logMap.hasOwnProperty(key)) {
+      key = `${originalKey}_${counter}`;
+      counter++;
+    }
+    
+    logMap[key] = log.message;
+  });
+  
+  return logMap;
+}
+
+/**
  * Guarda los logs procesados en un archivo JSON
  */
 function saveProcessedLogs(logs, outputPath) {
@@ -144,15 +168,18 @@ function saveProcessedLogs(logs, outputPath) {
       fs.mkdirSync(outputDir, { recursive: true });
     }
     
+    // Convertir a formato timestamp -> mensaje
+    const logMap = convertToTimestampMap(logs);
+    
     // Guardar con formato legible
     fs.writeFileSync(
       outputPath, 
-      JSON.stringify(logs, null, 2),
+      JSON.stringify(logMap, null, 2),
       'utf8'
     );
     
     console.log(`💾 Guardado en: ${outputPath}`);
-    console.log(`📈 Total de logs: ${logs.length}`);
+    console.log(`📈 Total de logs: ${Object.keys(logMap).length}`);
     
     // Estadísticas
     const fileSize = fs.statSync(outputPath).size;
